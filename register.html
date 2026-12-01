@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Register for Smart Attendance Calculator">
+  <title>Register | Smart Attendance</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="particleCanvas"></canvas>
+  <div class="toast-container" id="toastContainer"></div>
+
+  <div class="container">
+    <div class="glass-card fade-in-up" style="text-align:center;">
+      <h1 style="font-family:'Inter',sans-serif;font-size:1.65rem;font-weight:800;background:linear-gradient(135deg,#7c3aed,#06b6d4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:6px;">✨ Create Account</h1>
+      <p style="color:var(--text-secondary);font-size:0.9rem;">Register to use Smart Attendance Calculator</p>
+
+      <div style="text-align:left;">
+        <label>Full Name</label>
+        <input type="text" id="regName" placeholder="Enter your name">
+
+        <label>Email</label>
+        <input type="email" id="regEmail" placeholder="Enter your email">
+
+        <label>Password</label>
+        <div class="password-wrapper">
+          <input type="password" id="regPassword" placeholder="Create password (min 6 chars)">
+          <button class="password-toggle" type="button" onclick="togglePasswordVisibility('regPassword')">👁️</button>
+        </div>
+
+        <button class="btn btn-primary" type="button" onclick="registerUser()">🚀 Register</button>
+      </div>
+
+      <p class="link-text">Already have an account? <a href="login.html">Login</a></p>
+
+      <div style="margin-top:14px;">
+        <button class="icon-btn" onclick="toggleTheme()" title="Toggle Theme" style="margin:0 auto;">🌙</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="script.js"></script>
+</body>
+</html>

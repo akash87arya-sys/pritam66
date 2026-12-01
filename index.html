@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Smart Attendance Calculator — Track your subject-wise attendance, get AI suggestions, voice input, CSV import, and beautiful analytics.">
+  <title>Smart Attendance Calculator</title>
+  <link rel="stylesheet" href="style.css">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- html2pdf.js for PDF report -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <!-- Main JS -->
+  <script type="module" src="script.js"></script>
+</head>
+
+<body onload="checkLogin();">
+
+  <!-- Particle Background -->
+  <canvas id="particleCanvas"></canvas>
+
+  <!-- Confetti Canvas -->
+  <canvas id="confettiCanvas"></canvas>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- SVG Gradient Definition for Ring -->
+  <svg width="0" height="0" style="position:absolute;">
+    <defs>
+      <linearGradient id="ringGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#7c3aed"/>
+        <stop offset="100%" stop-color="#06b6d4"/>
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <div class="container" id="reportArea">
+
+    <!-- Header -->
+    <div class="glass-card header fade-in-up anim-delay-1">
+      <div class="header-row">
+        <h1>📊 Smart Attendance</h1>
+        <button class="icon-btn" id="themeToggle" onclick="toggleTheme()" title="Toggle Dark/Light Mode (Ctrl+D)">🌙</button>
+      </div>
+      <p id="welcomeText">Track your attendance & stay above 75%</p>
+    </div>
+
+    <!-- Input Form -->
+    <div class="glass-card fade-in-up anim-delay-2" id="inputCard">
+      <h2><span class="icon">📝</span> Add Attendance</h2>
+
+      <label>Subject</label>
+      <div class="subject-combo">
+        <select id="subject" onchange="handleSubjectChange()">
+          <option value="">Choose Subject</option>
+          <option value="DBMS">DBMS</option>
+          <option value="IWT">IWT</option>
+          <option value="DAA">DAA</option>
+          <option value="Computer Network">Computer Network</option>
+          <option value="Operating System">Operating System</option>
+          <option value="__custom__">✏️ Custom Subject...</option>
+        </select>
+        <input type="text" id="customSubject" placeholder="Type subject name..." style="display:none;">
+      </div>
+
+      <label>Total Classes</label>
+      <div class="input-with-mic">
+        <input type="number" id="total" placeholder="Enter total classes">
+        <button class="mic-btn" onclick="startVoiceInput('total')" title="Voice Input">🎤</button>
+      </div>
+
+      <label>Attended Classes</label>
+      <div class="input-with-mic">
+        <input type="number" id="attended" placeholder="Enter attended classes">
+        <button class="mic-btn" onclick="startVoiceInput('attended')" title="Voice Input">🎤</button>
+      </div>
+
+      <button class="btn btn-primary" onclick="calculateAttendance()">
+        ✨ Calculate <kbd>Ctrl+Enter</kbd>
+      </button>
+
+      <div class="btn-row" style="margin-top:10px;">
+        <button class="btn btn-danger" onclick="logoutUser()">🚪 Logout</button>
+      </div>
+    </div>
+
+    <!-- Result Display -->
+    <div class="glass-card fade-in-up anim-delay-3" id="resultCard">
+      <h2><span class="icon">🎯</span> Result</h2>
+
+      <div class="result-display">
+        <div class="percentage-ring">
+          <svg viewBox="0 0 140 140">
+            <circle class="bg-ring" cx="70" cy="70" r="60"/>
+            <circle class="fg-ring" id="percentageRing" cx="70" cy="70" r="60"/>
+          </svg>
+          <span class="percentage-value" id="percentage">0%</span>
+        </div>
+
+        <div class="progress">
+          <div id="progressBar"></div>
+        </div>
+
+        <h3 id="status" style="color: var(--text-secondary);">Enter details to check attendance</h3>
+        <p id="message"></p>
+      </div>
+    </div>
+
+    <!-- Overall Summary -->
+    <div class="glass-card fade-in-up anim-delay-4" id="summaryCard">
+      <h2><span class="icon">📈</span> Overall Summary</h2>
+
+      <div class="summary-grid">
+        <div class="stat-card">
+          <h3 id="totalSubjects">0</h3>
+          <p>Total Subjects</p>
+        </div>
+        <div class="stat-card">
+          <h3 id="overallAttendance">0%</h3>
+          <p>Overall %</p>
+        </div>
+        <div class="stat-card">
+          <h3 id="safeSubjects">0</h3>
+          <p>Safe ✅</p>
+        </div>
+        <div class="stat-card">
+          <h3 id="lowSubjects">0</h3>
+          <p>Low ⚠️</p>
+        </div>
+      </div>
+
+      <p id="smartSuggestion">Add subject attendance to get smart suggestion.</p>
+    </div>
+
+    <!-- PDF Download -->
+    <div class="glass-card fade-in-up anim-delay-5" style="padding:0;">
+      <button class="btn btn-success" onclick="downloadPDF()" style="margin:0; border-radius: var(--radius-lg);">
+        📄 Download PDF Report <kbd>Ctrl+P</kbd>
+      </button>
+    </div>
+
+    <!-- History Table -->
+    <div class="glass-card fade-in-up anim-delay-5" id="historyCard">
+      <h2><span class="icon">📋</span> Attendance History</h2>
+
+      <div id="historySkeleton" style="display:none;">
+        <div class="skeleton skeleton-row" style="width:100%; height:14px; margin-bottom:10px;"></div>
+        <div class="skeleton skeleton-row" style="width:90%; height:14px; margin-bottom:10px;"></div>
+        <div class="skeleton skeleton-row" style="width:75%; height:14px;"></div>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Subject</th>
+              <th>Total</th>
+              <th>Attended</th>
+              <th>%</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="historyTable"></tbody>
+        </table>
+      </div>
+
+      <button class="btn btn-warning" onclick="clearHistory()">🗑️ Clear History <kbd>Esc</kbd></button>
+    </div>
+
+    <!-- Charts -->
+    <div class="glass-card fade-in-up anim-delay-6" id="chartCard">
+      <h2><span class="icon">📊</span> Analytics</h2>
+
+      <div class="chart-container">
+        <canvas id="attendanceChart" class="chart-canvas"></canvas>
+      </div>
+
+      <div class="chart-container" style="margin-top:20px;">
+        <canvas id="doughnutChart" class="chart-canvas"></canvas>
+      </div>
+    </div>
+
+    <!-- CSV Drop Zone -->
+    <div class="glass-card fade-in-up anim-delay-6" id="csvCard">
+      <h2><span class="icon">📁</span> Bulk Import (CSV)</h2>
+
+      <div class="drop-zone" id="csvDropZone">
+        <div class="drop-icon">📂</div>
+        <p>Drag & drop a CSV file here</p>
+        <p class="drop-hint">Format: Subject, Total Classes, Attended Classes</p>
+      </div>
+
+      <input type="file" id="csvFileInput" accept=".csv" style="display:none;" onchange="handleCSVFile(this.files[0])">
+      <button class="btn btn-outline" onclick="document.getElementById('csvFileInput').click()" style="margin-top:12px;">
+        📎 Or click to browse
+      </button>
+    </div>
+
+    <!-- Keyboard Shortcuts Bar -->
+    <div class="shortcuts-bar fade-in-up anim-delay-6">
+      <span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> Calculate</span>
+      <span><kbd>Ctrl</kbd>+<kbd>D</kbd> Theme</span>
+      <span><kbd>Ctrl</kbd>+<kbd>P</kbd> PDF</span>
+    </div>
+
+  </div>
+
+</body>
+</html>
