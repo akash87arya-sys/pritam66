@@ -2,7 +2,7 @@ import { auth, db } from "./firebase.js";
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js";
 import { collection, addDoc, getDocs, deleteDoc, doc, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
 
-let attendanceChart, doughnutChart, currentUser = null;
+let attendanceChart, doughnutChart, currentUser = null, lastHistory = [];
 
 // ===== TOAST NOTIFICATION SYSTEM =====
 window.showToast = function(type, title, msg, duration = 4000) {
@@ -11,11 +11,35 @@ window.showToast = function(type, title, msg, duration = 4000) {
   const icons = { success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️' };
   const toast = document.createElement('div');
   toast.className = `toast ${type}`;
-  toast.innerHTML = `
-    <span class="toast-icon">${icons[type] || 'ℹ️'}</span>
-    <div class="toast-body"><div class="toast-title">${title}</div><div class="toast-msg">${msg}</div></div>
-    <button class="toast-close" onclick="this.parentElement.classList.add('removing');setTimeout(()=>this.parentElement.remove(),300)">✕</button>
-    <div class="toast-progress" style="animation-duration:${duration}ms"></div>`;
+
+  const iconEl = document.createElement('span');
+  iconEl.className = 'toast-icon';
+  iconEl.textContent = icons[type] || 'ℹ️';
+
+  const bodyEl = document.createElement('div');
+  bodyEl.className = 'toast-body';
+  const titleEl = document.createElement('div');
+  titleEl.className = 'toast-title';
+  titleEl.textContent = title;
+  const msgEl = document.createElement('div');
+  msgEl.className = 'toast-msg';
+  msgEl.textContent = msg;
+  bodyEl.append(titleEl, msgEl);
+
+  const closeBtn = document.createElement('button');
+  closeBtn.className = 'toast-close';
+  closeBtn.type = 'button';
+  closeBtn.textContent = '✕';
+  closeBtn.onclick = () => {
+    toast.classList.add('removing');
+    setTimeout(() => toast.remove(), 300);
+  };
+
+  const progressEl = document.createElement('div');
+  progressEl.className = 'toast-progress';
+  progressEl.style.animationDuration = `${duration}ms`;
+
+  toast.append(iconEl, bodyEl, closeBtn, progressEl);
   container.appendChild(toast);
   setTimeout(() => { toast.classList.add('removing'); setTimeout(() => toast.remove(), 300); }, duration);
 };
@@ -31,6 +55,10 @@ window.toggleTheme = function() {
   const next = current === 'dark' ? 'light' : 'dark';
   localStorage.setItem('theme', next);
   applyTheme(next);
+  if (lastHistory.length > 0 || attendanceChart) {
+    updateChart(lastHistory);
+    updateDoughnut(lastHistory);
+  }
   showToast('info', 'Theme Changed', `Switched to ${next} mode`);
 };
 applyTheme(localStorage.getItem('theme') || 'dark');
@@ -51,6 +79,7 @@ window.registerUser = async function() {
   try {
     const cred = await createUserWithEmailAndPassword(auth, email, password);
     await updateProfile(cred.user, { displayName: name });
+    await signOut(auth);
     showToast('success', 'Registered!', 'Account created. Redirecting to login...');
     setTimeout(() => window.location.href = "login.html", 1500);
   } catch (e) { showToast('error', 'Registration Failed', e.message); }
@@ -113,13 +142,19 @@ window.calculateAttendance = async function() {
   if (!currentUser) { showToast('error', 'Not Logged In', 'Please login first'); return; }
   let subject = document.getElementById("subject").value;
   if (subject === '__custom__') subject = document.getElementById("customSubject")?.value?.trim() || '';
-  const total = Number(document.getElementById("total").value);
-  const attended = Number(document.getElementById("attended").value);
+  const totalRaw = document.getElementById("total").value.trim();
+  const attendedRaw = document.getElementById("attended").value.trim();
+  const total = Number(totalRaw);
+  const attended = Number(attendedRaw);
 
   if (!subject) { showToast('warning', 'Missing Subject', 'Please select or type a subject'); return; }
-  if (total <= 0 || attended < 0 || attended > total) { showToast('warning', 'Invalid Input', 'Check total and attended values'); return; }
+  if (!totalRaw || !attendedRaw || !Number.isFinite(total) || !Number.isFinite(attended) || total <= 0 || attended < 0 || attended > total) {
+    showToast('warning', 'Invalid Input', 'Check total and attended values');
+    return;
+  }
 
-  const percentage = ((attended / total) * 100).toFixed(2);
+  const pctNum = (attended / total) * 100;
+  const percentage = pctNum.toFixed(2);
   let status = "";
 
   // Update ring
@@ -140,7 +175,7 @@ window.calculateAttendance = async function() {
   progressBar.style.width = percentage + "%";
   progressBar.classList.add('animated');
 
-  if (percentage >= 75) {
+  if (pctNum >= 75) {
     status = "Safe";
     statusBox.innerText = subject + " — Safe ✅";
     statusBox.style.color = "var(--success)";
@@ -182,9 +217,23 @@ async function loadHistory() {
     snap.forEach(d => {
       const data = d.data();
       history.push(data);
-      const statusClass = Number(data.percentage) >= 75 ? 'var(--success)' : 'var(--danger)';
-      table.innerHTML += `<tr><td>${data.subject}</td><td>${data.total}</td><td>${data.attended}</td><td>${data.percentage}%</td><td style="color:${statusClass};font-weight:600;">${data.status}</td></tr>`;
+      const tr = document.createElement('tr');
+      const tdSubject = document.createElement('td');
+      tdSubject.textContent = data.subject ?? '';
+      const tdTotal = document.createElement('td');
+      tdTotal.textContent = data.total ?? '';
+      const tdAttended = document.createElement('td');
+      tdAttended.textContent = data.attended ?? '';
+      const tdPct = document.createElement('td');
+      tdPct.textContent = `${data.percentage ?? 0}%`;
+      const tdStatus = document.createElement('td');
+      tdStatus.textContent = data.status ?? '';
+      tdStatus.style.color = Number(data.percentage) >= 75 ? 'var(--success)' : 'var(--danger)';
+      tdStatus.style.fontWeight = '600';
+      tr.append(tdSubject, tdTotal, tdAttended, tdPct, tdStatus);
+      table.appendChild(tr);
     });
+    lastHistory = history;
     updateChart(history);
     updateDoughnut(history);
     updateSummary(history);
@@ -303,15 +352,22 @@ window.clearHistory = async function() {
 };
 
 // ===== DOWNLOAD PDF =====
-window.downloadPDF = function() {
+window.downloadPDF = async function() {
   const area = document.getElementById("reportArea");
-  html2pdf().set({
-    margin: 8, filename: "Attendance_Report.pdf",
-    image: { type: "jpeg", quality: 0.98 },
-    html2canvas: { scale: 2, useCORS: true, backgroundColor: '#0f0a1e' },
-    jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
-  }).from(area).save();
-  showToast('success', 'PDF Downloaded', 'Report saved as Attendance_Report.pdf');
+  if (!area || typeof html2pdf === 'undefined') return;
+  const theme = document.documentElement.getAttribute('data-theme') || 'dark';
+  const bgColor = theme === 'light' ? '#f0edff' : '#0f0a1e';
+  try {
+    await html2pdf().set({
+      margin: 8, filename: "Attendance_Report.pdf",
+      image: { type: "jpeg", quality: 0.98 },
+      html2canvas: { scale: 2, useCORS: true, backgroundColor: bgColor },
+      jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
+    }).from(area).save();
+    showToast('success', 'PDF Downloaded', 'Report saved as Attendance_Report.pdf');
+  } catch (e) {
+    showToast('error', 'PDF Error', e.message || 'Could not generate PDF');
+  }
 };
 
 // ===== VOICE INPUT (Web Speech API) =====
@@ -351,6 +407,7 @@ window.startVoiceInput = function(targetId) {
 // ===== CSV IMPORT =====
 const dropZone = document.getElementById('csvDropZone');
 if (dropZone) {
+  dropZone.addEventListener('click', () => document.getElementById('csvFileInput')?.click());
   dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
   dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
   dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('drag-over'); if (e.dataTransfer.files.length) handleCSVFile(e.dataTransfer.files[0]); });
@@ -358,18 +415,20 @@ if (dropZone) {
 
 window.handleCSVFile = async function(file) {
   if (!file || !currentUser) return;
-  if (!file.name.endsWith('.csv')) { showToast('warning', 'Invalid File', 'Please upload a .csv file'); return; }
+  if (!file.name.toLowerCase().endsWith('.csv')) { showToast('warning', 'Invalid File', 'Please upload a .csv file'); return; }
   const text = await file.text();
-  const lines = text.trim().split('\n').filter(l => l.trim());
+  const lines = text.trim().split(/\r?\n/).filter(l => l.trim());
   let count = 0;
   for (const line of lines) {
     const parts = line.split(',').map(s => s.trim());
     if (parts.length < 3) continue;
     const [subject, totalStr, attendedStr] = parts;
+    if (!subject || !totalStr || !attendedStr) continue;
     const total = Number(totalStr), attended = Number(attendedStr);
-    if (!subject || total <= 0 || attended < 0 || attended > total) continue;
-    const percentage = ((attended / total) * 100).toFixed(2);
-    const status = percentage >= 75 ? 'Safe' : 'Low';
+    if (!Number.isFinite(total) || !Number.isFinite(attended) || total <= 0 || attended < 0 || attended > total) continue;
+    const pctNum = (attended / total) * 100;
+    const percentage = pctNum.toFixed(2);
+    const status = pctNum >= 75 ? 'Safe' : 'Low';
     try {
       await addDoc(collection(db, "users", currentUser.uid, "attendanceHistory"), {
         subject, total, attended, percentage, status, createdAt: serverTimestamp()
@@ -377,6 +436,8 @@ window.handleCSVFile = async function(file) {
       count++;
     } catch (e) { /* skip */ }
   }
+  const fileInput = document.getElementById('csvFileInput');
+  if (fileInput) fileInput.value = '';
   await loadHistory();
   showToast('success', 'CSV Imported', `${count} records added from ${file.name}`);
 };
@@ -486,9 +547,14 @@ function triggerConfetti() {
 
 // ===== KEYBOARD SHORTCUTS =====
 document.addEventListener('keydown', function(e) {
-  if (e.ctrlKey && e.key === 'Enter') { e.preventDefault(); if (window.calculateAttendance) calculateAttendance(); }
-  if (e.ctrlKey && e.key === 'd') { e.preventDefault(); if (window.toggleTheme) toggleTheme(); }
-  if (e.ctrlKey && e.key === 'p') { e.preventDefault(); if (window.downloadPDF) downloadPDF(); }
+  const mod = e.ctrlKey || e.metaKey;
+  const key = e.key.toLowerCase();
+  if (mod && key === 'enter') { e.preventDefault(); if (window.calculateAttendance) calculateAttendance(); }
+  if (mod && key === 'd') { e.preventDefault(); if (window.toggleTheme) toggleTheme(); }
+  if (mod && key === 'p') { e.preventDefault(); if (window.downloadPDF) downloadPDF(); }
+  if (e.key === 'Escape' && document.getElementById('historyTable')) {
+    if (window.clearHistory) clearHistory();
+  }
 });
 
 // ===== PASSWORD TOGGLE (for auth pages) =====

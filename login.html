@@ -16,23 +16,23 @@
       <h1 style="font-family:'Inter',sans-serif;font-size:1.65rem;font-weight:800;background:linear-gradient(135deg,#7c3aed,#06b6d4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:6px;">🔐 Login</h1>
       <p style="color:var(--text-secondary);font-size:0.9rem;">Welcome back to Smart Attendance Calculator</p>
 
-      <div style="text-align:left;">
-        <label>Email</label>
+      <form style="text-align:left;" onsubmit="event.preventDefault(); loginUser();">
+        <label for="loginEmail">Email</label>
         <input type="email" id="loginEmail" placeholder="Enter email">
 
-        <label>Password</label>
+        <label for="loginPassword">Password</label>
         <div class="password-wrapper">
           <input type="password" id="loginPassword" placeholder="Enter password">
           <button class="password-toggle" type="button" onclick="togglePasswordVisibility('loginPassword')">👁️</button>
         </div>
 
-        <button class="btn btn-primary" type="button" onclick="loginUser()">🚀 Login</button>
-      </div>
+        <button class="btn btn-primary" type="submit">🚀 Login</button>
+      </form>
 
       <p class="link-text">New user? <a href="register.html">Create account</a></p>
 
       <div style="margin-top:14px;">
-        <button class="icon-btn" onclick="toggleTheme()" title="Toggle Theme" style="margin:0 auto;">🌙</button>
+        <button class="icon-btn" id="themeToggle" onclick="toggleTheme()" title="Toggle Theme" style="margin:0 auto;">🌙</button>
       </div>
     </div>
   </div>
