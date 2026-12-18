@@ -3,32 +3,27 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Smart Attendance Calculator — Track your subject-wise attendance, get AI suggestions, voice input, CSV import, and beautiful analytics.">
-  <title>Smart Attendance Calculator</title>
+  <meta name="description" content="AttendPulse — Smart Campus ERP, Attendance Calculator, Semester & Backlog Tracker, Teacher Leave Approval, Notices, and Campus AI.">
+  <title>AttendPulse | Smart Campus, Attendance &amp; AI Portal</title>
   <link rel="stylesheet" href="style.css">
 
   <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-  <!-- html2pdf.js for PDF report -->
+  <!-- html2pdf.js -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
   <!-- Main JS -->
   <script type="module" src="script.js"></script>
 </head>
+<body>
 
-<body onload="checkLogin();">
-
-  <!-- Particle Background -->
+  <!-- Background Effects -->
   <canvas id="particleCanvas"></canvas>
-
-  <!-- Confetti Canvas -->
   <canvas id="confettiCanvas"></canvas>
-
-  <!-- Toast Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <!-- SVG Gradient Definition for Ring -->
+  <!-- SVG Gradient for Attendance Ring -->
   <svg width="0" height="0" style="position:absolute;">
     <defs>
       <linearGradient id="ringGradient" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -38,176 +33,666 @@
     </defs>
   </svg>
 
-  <div class="container" id="reportArea">
+  <!-- Mobile Sidebar Backdrop -->
+  <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleSidebar(false)"></div>
 
-    <!-- Header -->
-    <div class="glass-card header fade-in-up anim-delay-1">
-      <div class="header-row">
-        <h1>📊 Smart Attendance</h1>
-        <button class="icon-btn" id="themeToggle" onclick="toggleTheme()" title="Toggle Dark/Light Mode (Ctrl+D)">🌙</button>
-      </div>
-      <p id="welcomeText">Track your attendance & stay above 75%</p>
-    </div>
-
-    <!-- Input Form -->
-    <div class="glass-card fade-in-up anim-delay-2" id="inputCard">
-      <h2><span class="icon">📝</span> Add Attendance</h2>
-
-      <label>Subject</label>
-      <div class="subject-combo">
-        <select id="subject" onchange="handleSubjectChange()">
-          <option value="">Choose Subject</option>
-          <option value="DBMS">DBMS</option>
-          <option value="IWT">IWT</option>
-          <option value="DAA">DAA</option>
-          <option value="Computer Network">Computer Network</option>
-          <option value="Operating System">Operating System</option>
-          <option value="__custom__">✏️ Custom Subject...</option>
-        </select>
-        <input type="text" id="customSubject" placeholder="Type subject name..." style="display:none;">
-      </div>
-
-      <label>Total Classes</label>
-      <div class="input-with-mic">
-        <input type="number" id="total" placeholder="Enter total classes">
-        <button class="mic-btn" onclick="startVoiceInput('total')" title="Voice Input">🎤</button>
-      </div>
-
-      <label>Attended Classes</label>
-      <div class="input-with-mic">
-        <input type="number" id="attended" placeholder="Enter attended classes">
-        <button class="mic-btn" onclick="startVoiceInput('attended')" title="Voice Input">🎤</button>
-      </div>
-
-      <button class="btn btn-primary" onclick="calculateAttendance()">
-        ✨ Calculate <kbd>Ctrl+Enter</kbd>
-      </button>
-
-      <div class="btn-row" style="margin-top:10px;">
-        <button class="btn btn-danger" onclick="logoutUser()">🚪 Logout</button>
-      </div>
-    </div>
-
-    <!-- Result Display -->
-    <div class="glass-card fade-in-up anim-delay-3" id="resultCard">
-      <h2><span class="icon">🎯</span> Result</h2>
-
-      <div class="result-display">
-        <div class="percentage-ring">
-          <svg viewBox="0 0 140 140">
-            <circle class="bg-ring" cx="70" cy="70" r="60"/>
-            <circle class="fg-ring" id="percentageRing" cx="70" cy="70" r="60"/>
-          </svg>
-          <span class="percentage-value" id="percentage">0%</span>
-        </div>
-
-        <div class="progress">
-          <div id="progressBar"></div>
-        </div>
-
-        <h3 id="status" style="color: var(--text-secondary);">Enter details to check attendance</h3>
-        <p id="message"></p>
-      </div>
-    </div>
-
-    <!-- Overall Summary -->
-    <div class="glass-card fade-in-up anim-delay-4" id="summaryCard">
-      <h2><span class="icon">📈</span> Overall Summary</h2>
-
-      <div class="summary-grid">
-        <div class="stat-card">
-          <h3 id="totalSubjects">0</h3>
-          <p>Total Subjects</p>
-        </div>
-        <div class="stat-card">
-          <h3 id="overallAttendance">0%</h3>
-          <p>Overall %</p>
-        </div>
-        <div class="stat-card">
-          <h3 id="safeSubjects">0</h3>
-          <p>Safe ✅</p>
-        </div>
-        <div class="stat-card">
-          <h3 id="lowSubjects">0</h3>
-          <p>Low ⚠️</p>
+  <div class="app-layout">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo">⚡</div>
+        <div>
+          <div class="brand-title">AttendPulse</div>
+          <div class="brand-sub">Smart Campus &amp; AI ERP</div>
         </div>
       </div>
 
-      <p id="smartSuggestion">Add subject attendance to get smart suggestion.</p>
-    </div>
-
-    <!-- PDF Download -->
-    <div class="glass-card fade-in-up anim-delay-5" style="padding:0;">
-      <button class="btn btn-success" onclick="downloadPDF()" style="margin:0; border-radius: var(--radius-lg);">
-        📄 Download PDF Report <kbd>Ctrl+P</kbd>
-      </button>
-    </div>
-
-    <!-- History Table -->
-    <div class="glass-card fade-in-up anim-delay-5" id="historyCard">
-      <h2><span class="icon">📋</span> Attendance History</h2>
-
-      <div id="historySkeleton" style="display:none;">
-        <div class="skeleton skeleton-row" style="width:100%; height:14px; margin-bottom:10px;"></div>
-        <div class="skeleton skeleton-row" style="width:90%; height:14px; margin-bottom:10px;"></div>
-        <div class="skeleton skeleton-row" style="width:75%; height:14px;"></div>
+      <div class="sidebar-student" id="sidebarStudentCard">
+        <div class="student-avatar" id="sidebarAvatar">PR</div>
+        <div class="student-meta">
+          <div class="student-name" id="sidebarName">Loading...</div>
+          <div class="student-roll" id="sidebarRoll">MRT24UGBCS050</div>
+        </div>
       </div>
 
-      <div class="table-wrapper">
-        <table>
-          <thead>
-            <tr>
-              <th>Subject</th>
-              <th>Total</th>
-              <th>Attended</th>
-              <th>%</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody id="historyTable"></tbody>
-        </table>
+      <nav class="sidebar-nav" id="sidebarNav">
+        <button type="button" class="nav-item active" data-section="overview" onclick="switchSection('overview')">
+          <span>🏠</span><span>Dashboard</span>
+        </button>
+        <button type="button" class="nav-item" data-section="attendance" onclick="switchSection('attendance')">
+          <span>📊</span><span>Attendance &amp; Calc</span>
+        </button>
+        <button type="button" class="nav-item" data-section="ai" onclick="switchSection('ai')">
+          <span>🤖</span><span>AttendPulse AI</span>
+          <span class="nav-badge">AI</span>
+        </button>
+        <button type="button" class="nav-item" data-section="timetable" onclick="switchSection('timetable')">
+          <span>📅</span><span>Timetable</span>
+        </button>
+        <button type="button" class="nav-item" data-section="assignments" onclick="switchSection('assignments')">
+          <span>📝</span><span>Assignments</span>
+          <span class="nav-count" id="navPendingCount">0</span>
+        </button>
+        <button type="button" class="nav-item" data-section="exams" onclick="switchSection('exams')">
+          <span>🎓</span><span>Exams &amp; Backlogs</span>
+          <span class="nav-count nav-count-danger" id="navBacklogCount">0</span>
+        </button>
+        <button type="button" class="nav-item" data-section="services" onclick="switchSection('services')">
+          <span>🩺</span><span>Leave, Approval &amp; Fees</span>
+          <span class="nav-count" id="navLeaveApprovalCount">0</span>
+        </button>
+        <button type="button" class="nav-item" data-section="profile" onclick="switchSection('profile')">
+          <span>📢</span><span>Notices &amp; ID Card</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button type="button" class="btn btn-outline btn-sm" onclick="toggleTheme()">
+          <span id="sidebarThemeIcon">☀️</span> Switch Theme
+        </button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="logoutUser()">🚪 Logout</button>
+      </div>
+    </aside>
+
+    <!-- Main Content Shell -->
+    <div class="main-shell">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="icon-btn mobile-menu-btn" onclick="toggleSidebar(true)" aria-label="Open menu">☰</button>
+          <div>
+            <h1 class="page-heading" id="pageHeading">Dashboard Overview</h1>
+            <p class="page-sub" id="welcomeText">AttendPulse Portal • Shobhit Institute of Engineering &amp; Technology</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <span class="chip" id="liveClockChip">📅 Loading...</span>
+          <div class="notif-wrapper">
+            <button type="button" class="icon-btn" id="notifBellBtn" onclick="toggleNotifications()" title="Notifications">
+              🔔
+              <span class="notif-badge" id="notifUnreadBadge" style="display:none;">0</span>
+            </button>
+            <div class="notif-dropdown" id="notifDropdown">
+              <div class="notif-header">
+                <strong>🔔 Notifications</strong>
+                <button type="button" class="link-btn" onclick="markAllNotificationsRead()">Mark all read</button>
+              </div>
+              <div class="notif-list" id="notifList"></div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" style="width:auto;margin:0;" onclick="switchSection('ai')">🤖 Ask AI</button>
+          <button type="button" class="icon-btn" id="themeToggle" onclick="toggleTheme()" title="Toggle Theme (Ctrl+D)">☀️</button>
+        </div>
+      </header>
+
+      <!-- Global Course / Branch / Semester Selector Bar -->
+      <div class="academic-bar">
+        <div class="academic-bar-item">
+          <span class="academic-label">Course</span>
+          <select id="globalCourseSelect" onchange="handleAcademicSelectionChange()"></select>
+        </div>
+        <div class="academic-bar-item academic-branch">
+          <span class="academic-label">Branch</span>
+          <select id="globalBranchSelect" onchange="handleAcademicSelectionChange()"></select>
+        </div>
+        <div class="academic-bar-item">
+          <span class="academic-label">Semester</span>
+          <select id="globalSemesterSelect" onchange="handleAcademicSelectionChange()"></select>
+        </div>
+        <div class="academic-status-pill" id="academicContextPill">B.Tech • CSE • All Semesters</div>
       </div>
 
-      <button class="btn btn-warning" onclick="clearHistory()">🗑️ Clear History <kbd>Esc</kbd></button>
+      <main class="content-area" id="reportArea">
+
+        <!-- ==================== 1. OVERVIEW DASHBOARD (FRONT PAGE) ==================== -->
+        <section class="portal-section active" id="section-overview">
+          <!-- Front Page Live College Notice Banner -->
+          <div class="notice-ticker" id="frontNoticeBanner" onclick="switchSection('profile')">
+            <span class="badge badge-danger">LIVE NOTICE</span>
+            <span class="notice-ticker-text" id="frontNoticeTickerText">Loading latest college circular...</span>
+            <span class="link-btn">View All →</span>
+          </div>
+
+          <div class="glass-card hero-banner">
+            <div>
+              <span class="hero-tag" id="heroSemesterTag">B.Tech CSE • Semester 5</span>
+              <h2 class="hero-greeting" id="heroGreeting">Welcome back, Pritam Raj!</h2>
+              <p class="hero-desc" id="heroSubDesc">Track attendance across semesters, monitor backlogs, submit medical leave for teacher approval, and chat with AttendPulse AI.</p>
+            </div>
+            <div class="hero-actions">
+              <button type="button" class="btn btn-primary btn-sm" onclick="switchSection('attendance')">📊 Log Attendance</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="switchSection('services')">🩺 Medical Leave / Approval</button>
+              <button type="button" class="btn btn-success btn-sm" onclick="downloadPDF()">📄 Export PDF</button>
+            </div>
+          </div>
+
+          <!-- 4 KPI Cards -->
+          <div class="kpi-grid">
+            <div class="glass-card kpi-card" onclick="switchSection('attendance')">
+              <div class="kpi-label">Overall Attendance</div>
+              <div class="kpi-value" id="kpiAttendance">0%</div>
+              <div class="kpi-meta" id="kpiAttendanceMeta">Target: 75%</div>
+            </div>
+            <div class="glass-card kpi-card" onclick="switchSection('exams')">
+              <div class="kpi-label" id="kpiCgpaLabel">CGPA / Sem SGPA</div>
+              <div class="kpi-value" id="kpiSgpa">0.00</div>
+              <div class="kpi-meta" id="kpiCreditsMeta">20 Credits</div>
+            </div>
+            <div class="glass-card kpi-card" onclick="switchSection('exams')">
+              <div class="kpi-label">Active Backlogs</div>
+              <div class="kpi-value kpi-danger" id="kpiBacklogs">0</div>
+              <div class="kpi-meta" id="kpiBacklogsMeta">All clear</div>
+            </div>
+            <div class="glass-card kpi-card" onclick="switchSection('services')">
+              <div class="kpi-label">Leave Approvals &amp; Dues</div>
+              <div class="kpi-value" id="kpiFees">₹0</div>
+              <div class="kpi-meta" id="kpiFeesMeta">0 pending leave</div>
+            </div>
+          </div>
+
+          <div class="dashboard-two-col">
+            <!-- Today's Schedule -->
+            <div class="glass-card">
+              <div class="card-header-row">
+                <h2><span>📅</span> Today's Classes (<span id="todayDayLabel">Today</span>)</h2>
+                <button type="button" class="link-btn" onclick="switchSection('timetable')">Full Timetable →</button>
+              </div>
+              <div id="overviewTodaySchedule" class="stack-list"></div>
+
+              <div class="card-header-row" style="margin-top:18px;">
+                <h2><span>🤖</span> AttendPulse AI Smart Pulse</h2>
+                <button type="button" class="link-btn" onclick="switchSection('ai')">Open AI Chat →</button>
+              </div>
+              <div id="overviewAiInsight" class="ai-insight-box">Analyzing your academic data...</div>
+            </div>
+
+            <!-- Front Page College Notice Board & Backlog Alert -->
+            <div class="glass-card">
+              <div class="card-header-row">
+                <h2><span>📢</span> College Notices &amp; Circulars</h2>
+                <button type="button" class="link-btn" onclick="switchSection('profile')">Post / Manage →</button>
+              </div>
+              <div id="overviewNotices" class="stack-list"></div>
+
+              <div class="card-header-row" style="margin-top:18px;">
+                <h2><span>⚠️</span> Backlog &amp; Leave Status</h2>
+                <button type="button" class="link-btn" onclick="switchSection('exams')">View Backlogs →</button>
+              </div>
+              <div id="overviewBacklogSummary" class="stack-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 2. ATTENDANCE & CALCULATOR ==================== -->
+        <section class="portal-section" id="section-attendance">
+          <div class="attendance-grid">
+            <!-- Input Form -->
+            <div class="glass-card" id="inputCard">
+              <h2><span class="icon">📝</span> Add / Calculate Attendance</h2>
+
+              <label for="attSemester">Semester</label>
+              <select id="attSemester">
+                <option>Semester 1</option><option>Semester 2</option><option>Semester 3</option>
+                <option>Semester 4</option><option selected>Semester 5</option><option>Semester 6</option>
+                <option>Semester 7</option><option>Semester 8</option>
+              </select>
+
+              <label for="subject">Subject</label>
+              <div class="subject-combo">
+                <select id="subject" onchange="handleSubjectChange()">
+                  <option value="">Choose Subject</option>
+                  <option value="DBMS">DBMS</option>
+                  <option value="IWT">IWT</option>
+                  <option value="DAA">DAA</option>
+                  <option value="Computer Network">Computer Network</option>
+                  <option value="Operating System">Operating System</option>
+                  <option value="__custom__">✏️ Custom Subject...</option>
+                </select>
+                <input type="text" id="customSubject" placeholder="Type subject name..." style="display:none;">
+              </div>
+
+              <label for="total">Total Classes</label>
+              <div class="input-with-mic">
+                <input type="number" id="total" min="1" placeholder="Enter total classes">
+                <button type="button" class="mic-btn" onclick="startVoiceInput('total')" title="Voice Input">🎤</button>
+              </div>
+
+              <label for="attended">Attended Classes</label>
+              <div class="input-with-mic">
+                <input type="number" id="attended" min="0" placeholder="Enter attended classes">
+                <button type="button" class="mic-btn" onclick="startVoiceInput('attended')" title="Voice Input">🎤</button>
+              </div>
+
+              <button type="button" class="btn btn-primary" onclick="calculateAttendance()">
+                ✨ Calculate &amp; Save <kbd>Ctrl+Enter</kbd>
+              </button>
+
+              <!-- What-If Simulator -->
+              <div class="simulator-box">
+                <div class="card-header-row">
+                  <strong>🔮 What-If Bunk / Attend Simulator</strong>
+                  <span id="simProjectedBadge" class="badge badge-info">--%</span>
+                </div>
+                <div class="sim-controls">
+                  <select id="simAction" onchange="updateSimulator()">
+                    <option value="attend">If I ATTEND next</option>
+                    <option value="miss">If I MISS next</option>
+                  </select>
+                  <input type="range" id="simCount" min="1" max="20" value="5" oninput="updateSimulator()">
+                  <span id="simCountLabel">5 classes</span>
+                </div>
+                <p id="simResultText" class="sim-text">Log or select classes to simulate impact.</p>
+              </div>
+            </div>
+
+            <!-- Result Display -->
+            <div class="glass-card" id="resultCard">
+              <h2><span class="icon">🎯</span> Live Calculation Result</h2>
+              <div class="result-display">
+                <div class="percentage-ring">
+                  <svg viewBox="0 0 140 140">
+                    <circle class="bg-ring" cx="70" cy="70" r="60"/>
+                    <circle class="fg-ring" id="percentageRing" cx="70" cy="70" r="60"/>
+                  </svg>
+                  <span class="percentage-value" id="percentage">0%</span>
+                </div>
+
+                <div class="progress"><div id="progressBar"></div></div>
+                <h3 id="status" style="color: var(--text-secondary);">Enter details to check attendance</h3>
+                <p id="message"></p>
+              </div>
+
+              <div class="summary-grid" style="margin-top:16px;">
+                <div class="stat-card"><h3 id="totalSubjects">0</h3><p>Total Records</p></div>
+                <div class="stat-card"><h3 id="overallAttendance">0%</h3><p>Overall %</p></div>
+                <div class="stat-card"><h3 id="safeSubjects">0</h3><p>Safe ✅</p></div>
+                <div class="stat-card"><h3 id="lowSubjects">0</h3><p>Low ⚠️</p></div>
+              </div>
+              <p id="smartSuggestion">Add subject attendance to get smart suggestion.</p>
+            </div>
+          </div>
+
+          <!-- Subject-wise Quick Tracker -->
+          <div class="glass-card">
+            <div class="card-header-row">
+              <h2><span>⚡</span> Subject-Wise Quick Attendance Tracker</h2>
+              <button type="button" class="btn btn-success btn-sm" style="width:auto;margin:0;" onclick="downloadPDF()">📄 Download PDF <kbd>Ctrl+P</kbd></button>
+            </div>
+            <div class="table-wrapper">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Subject</th>
+                    <th>Total</th>
+                    <th>Attended</th>
+                    <th>%</th>
+                    <th>Status / Target</th>
+                    <th>Quick Mark</th>
+                  </tr>
+                </thead>
+                <tbody id="subjectSummaryTable"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Charts & Bulk CSV -->
+          <div class="dashboard-two-col">
+            <div class="glass-card" id="chartCard">
+              <h2><span class="icon">📊</span> Subject Analytics</h2>
+              <div class="chart-container"><canvas id="attendanceChart" class="chart-canvas"></canvas></div>
+              <div class="chart-container" style="margin-top:20px;"><canvas id="doughnutChart" class="chart-canvas"></canvas></div>
+            </div>
+
+            <div class="glass-card" id="csvCard">
+              <h2><span class="icon">📁</span> Bulk Import (CSV)</h2>
+              <div class="drop-zone" id="csvDropZone">
+                <div class="drop-icon">📂</div>
+                <p>Drag &amp; drop a CSV file here or click to browse</p>
+                <p class="drop-hint">Format: Subject, Total Classes, Attended Classes</p>
+              </div>
+              <input type="file" id="csvFileInput" accept=".csv" style="display:none;" onchange="handleCSVFile(this.files[0])">
+              <button type="button" class="btn btn-outline" onclick="document.getElementById('csvFileInput').click()" style="margin-top:12px;">📎 Browse CSV File</button>
+
+              <h2 style="margin-top:22px;"><span class="icon">📋</span> Attendance Log History</h2>
+              <div id="historySkeleton" style="display:none;">
+                <div class="skeleton"></div>
+                <div class="skeleton"></div>
+                <div class="skeleton"></div>
+              </div>
+              <div class="table-wrapper" style="max-height:260px;overflow-y:auto;">
+                <table>
+                  <thead>
+                    <tr><th>Subject</th><th>Sem</th><th>Total</th><th>Attended</th><th>%</th><th>Status</th><th>Action</th></tr>
+                  </thead>
+                  <tbody id="historyTable"></tbody>
+                </table>
+              </div>
+              <button type="button" class="btn btn-warning" onclick="clearHistory()">🗑️ Clear History <kbd>Esc</kbd></button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 3. ATTENDPULSE AI ASSISTANT ==================== -->
+        <section class="portal-section" id="section-ai">
+          <div class="glass-card ai-shell">
+            <div class="card-header-row">
+              <div>
+                <h2><span>🤖</span> AttendPulse AI Assistant</h2>
+                <p class="muted-text" style="margin-top:4px;">Ask about attendance, bunk buffer, backlogs, semester SGPA/CGPA, timetable, assignments, or draft leave letters.</p>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <span class="badge badge-info" id="aiModeBadge">AttendPulse AI</span>
+                <button type="button" class="btn btn-outline btn-sm" style="width:auto;margin:0;" onclick="clearAiChat()">Clear Chat</button>
+              </div>
+            </div>
+
+            <div class="ai-prompts">
+              <button type="button" class="prompt-chip" onclick="sendQuickAiPrompt('Show my active backlogs')">⚠️ My Backlogs</button>
+              <button type="button" class="prompt-chip" onclick="sendQuickAiPrompt('Which subject needs urgent attendance?')">📉 Low Attendance</button>
+              <button type="button" class="prompt-chip" onclick="sendQuickAiPrompt('How many classes can I bunk safely?')">🎯 Bunk Planner</button>
+              <button type="button" class="prompt-chip" onclick="sendQuickAiPrompt('Show my timetable for today')">📅 Today's Schedule</button>
+              <button type="button" class="prompt-chip" onclick="sendQuickAiPrompt('Summarize my CGPA and SGPA')">🎓 CGPA &amp; SGPA</button>
+              <button type="button" class="prompt-chip" onclick="sendQuickAiPrompt('Draft a medical leave letter for HOD')">✉️ Draft Medical Leave</button>
+            </div>
+
+            <div class="ai-chat-feed" id="aiChatFeed"></div>
+
+            <form class="ai-input-row" onsubmit="event.preventDefault(); handleAiSubmit();">
+              <input type="text" id="aiUserInput" placeholder="Ask AttendPulse AI anything (e.g. 'Check my backlogs' or 'Check DBMS attendance')...">
+              <button type="button" class="icon-btn" onclick="startAiVoice()" title="Speak to AI">🎤</button>
+              <button type="submit" class="btn btn-primary" style="width:auto;margin:0;padding:12px 22px;">Send 🚀</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- ==================== 4. TIMETABLE ==================== -->
+        <section class="portal-section" id="section-timetable">
+          <div class="glass-card">
+            <div class="card-header-row">
+              <h2><span>📅</span> Weekly Class Timetable</h2>
+              <div class="day-filter-bar" id="timetableDayTabs"></div>
+            </div>
+            <div id="timetableGrid" class="timetable-grid"></div>
+          </div>
+
+          <div class="glass-card">
+            <h2><span>➕</span> Add Class Slot</h2>
+            <form class="inline-form-grid" onsubmit="event.preventDefault(); addTimetableSlot();">
+              <select id="ttDay">
+                <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
+                <option>Thursday</option><option>Friday</option><option>Saturday</option>
+              </select>
+              <input type="text" id="ttTime" placeholder="Time (e.g. 03:00 - 04:00)" required>
+              <input type="text" id="ttSubject" placeholder="Subject" required>
+              <input type="text" id="ttFaculty" placeholder="Faculty Name" required>
+              <input type="text" id="ttRoom" placeholder="Room / Lab" required>
+              <select id="ttType"><option>Lecture</option><option>Lab</option><option>Seminar</option></select>
+              <button type="submit" class="btn btn-primary" style="margin:0;">Add Slot</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- ==================== 5. ASSIGNMENTS ==================== -->
+        <section class="portal-section" id="section-assignments">
+          <div class="glass-card">
+            <div class="card-header-row">
+              <h2><span>📝</span> Assignments &amp; Submissions</h2>
+              <div class="filter-pills">
+                <button type="button" class="prompt-chip active" onclick="filterAssignments('All', this)">All</button>
+                <button type="button" class="prompt-chip" onclick="filterAssignments('Pending', this)">Pending</button>
+                <button type="button" class="prompt-chip" onclick="filterAssignments('Submitted', this)">Submitted</button>
+                <button type="button" class="prompt-chip" onclick="filterAssignments('Graded', this)">Graded</button>
+              </div>
+            </div>
+            <div class="table-wrapper">
+              <table>
+                <thead>
+                  <tr><th>Subject</th><th>Assignment Title</th><th>Due Date</th><th>Priority</th><th>Status</th><th>Action</th></tr>
+                </thead>
+                <tbody id="assignmentsTable"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="glass-card">
+            <h2><span>➕</span> Add New Assignment</h2>
+            <form class="inline-form-grid" onsubmit="event.preventDefault(); addAssignment();">
+              <input type="text" id="asgSubject" placeholder="Subject (e.g. DBMS)" required>
+              <input type="text" id="asgTitle" placeholder="Assignment Title" required>
+              <input type="date" id="asgDue" required>
+              <select id="asgPriority"><option>High</option><option>Medium</option><option>Low</option></select>
+              <button type="submit" class="btn btn-primary" style="margin:0;">Add Assignment</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- ==================== 6. EXAMS, CGPA & BACKLOGS ==================== -->
+        <section class="portal-section" id="section-exams">
+          <div class="kpi-grid">
+            <div class="glass-card kpi-card">
+              <div class="kpi-label" id="examSemLabel">Selected Sem SGPA</div>
+              <div class="kpi-value" id="examSgpaValue">0.00</div>
+              <div class="kpi-meta">10-Point Scale</div>
+            </div>
+            <div class="glass-card kpi-card">
+              <div class="kpi-label">Cumulative CGPA</div>
+              <div class="kpi-value" id="examCgpaValue">0.00</div>
+              <div class="kpi-meta">All Semesters</div>
+            </div>
+            <div class="glass-card kpi-card">
+              <div class="kpi-label">Credits Evaluated</div>
+              <div class="kpi-value" id="examCreditsValue">0</div>
+              <div class="kpi-meta" id="examPctMeta">Estimated Score: 0%</div>
+            </div>
+            <div class="glass-card kpi-card">
+              <div class="kpi-label">Active Backlogs</div>
+              <div class="kpi-value kpi-danger" id="examBacklogCount">0</div>
+              <div class="kpi-meta">Grade F / &lt; 40 Marks</div>
+            </div>
+          </div>
+
+          <!-- Active Backlogs Card -->
+          <div class="glass-card backlog-card" id="backlogsCard">
+            <div class="card-header-row">
+              <h2><span>⚠️</span> Active Backlogs / Carry-Over Papers</h2>
+              <span class="badge badge-danger" id="backlogBannerBadge">0 Backlogs</span>
+            </div>
+            <div class="table-wrapper">
+              <table>
+                <thead>
+                  <tr><th>Semester</th><th>Code</th><th>Subject</th><th>Marks</th><th>Grade</th><th>Backlog Reason</th><th>Action</th></tr>
+                </thead>
+                <tbody id="backlogsTable"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="dashboard-two-col">
+            <div class="glass-card">
+              <div class="card-header-row">
+                <h2><span>🎓</span> Semester-Wise Marks &amp; Grade Sheet</h2>
+                <span class="badge badge-info" id="examFilterBadge">All Semesters</span>
+              </div>
+              <div class="table-wrapper">
+                <table>
+                  <thead>
+                    <tr><th>Sem</th><th>Code</th><th>Subject</th><th>Cr</th><th>Marks</th><th>Grade</th><th>Action</th></tr>
+                  </thead>
+                  <tbody id="examsTable"></tbody>
+                </table>
+              </div>
+              <form class="inline-form-grid" style="margin-top:16px;" onsubmit="event.preventDefault(); addExamCourse();">
+                <select id="exSemester">
+                  <option>Semester 1</option><option>Semester 2</option><option>Semester 3</option>
+                  <option>Semester 4</option><option selected>Semester 5</option><option>Semester 6</option>
+                  <option>Semester 7</option><option>Semester 8</option>
+                </select>
+                <input type="text" id="exCode" placeholder="Code (BCS-506)" required>
+                <input type="text" id="exSubject" placeholder="Subject" required>
+                <input type="number" id="exCredits" min="1" max="6" value="3" required>
+                <select id="exGrade">
+                  <option>O</option><option>A+</option><option>A</option><option>B+</option>
+                  <option>B</option><option>C</option><option>P</option><option value="F">F (Back)</option>
+                </select>
+                <button type="submit" class="btn btn-primary" style="margin:0;">Add Course</button>
+              </form>
+            </div>
+
+            <div class="glass-card">
+              <h2><span>📈</span> Grade &amp; Backlog Analytics</h2>
+              <div class="chart-container"><canvas id="examChart" class="chart-canvas"></canvas></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 7. MEDICAL LEAVE, TEACHER APPROVAL & FEES ==================== -->
+        <section class="portal-section" id="section-services">
+          <div class="role-switch-bar">
+            <button type="button" class="prompt-chip active" id="tabStudentServicesBtn" onclick="switchServiceRole('student')">🎓 Student Apply &amp; Fees</button>
+            <button type="button" class="prompt-chip" id="tabTeacherApprovalBtn" onclick="switchServiceRole('teacher')">
+              👨‍🏫 Teacher Approval Portal (<span id="teacherPendingCount">0</span> Pending)
+            </button>
+          </div>
+
+          <!-- Student View: Medical Leave Apply + Fees -->
+          <div id="studentServicesView" class="dashboard-two-col">
+            <div class="glass-card">
+              <h2><span>🩺</span> Apply Medical Leave / On-Duty (OD)</h2>
+              <form onsubmit="event.preventDefault(); submitLeaveRequest();">
+                <label for="leaveType">Leave Type</label>
+                <select id="leaveType">
+                  <option>Medical Leave</option>
+                  <option>On-Duty (OD)</option>
+                  <option>Personal / Family Leave</option>
+                </select>
+                <div class="grid-two-inputs">
+                  <div>
+                    <label for="leaveFrom">From Date</label>
+                    <input type="date" id="leaveFrom" required>
+                  </div>
+                  <div>
+                    <label for="leaveTo">To Date</label>
+                    <input type="date" id="leaveTo" required>
+                  </div>
+                </div>
+                <label for="leaveDoc">Medical Certificate / Supporting Doc Name</label>
+                <input type="text" id="leaveDoc" placeholder="e.g. Medical_Prescription.pdf">
+                <label for="leaveReason">Reason</label>
+                <input type="text" id="leaveReason" placeholder="Brief reason..." required>
+                <div class="btn-row">
+                  <button type="button" class="btn btn-outline" onclick="draftLeaveWithAi()">🤖 Draft Letter with AI</button>
+                  <button type="submit" class="btn btn-primary">Send for Teacher Approval</button>
+                </div>
+              </form>
+
+              <h3 style="margin-top:20px;font-size:1rem;">My Leave &amp; Approval Status</h3>
+              <div id="leaveRequestsList" class="stack-list" style="margin-top:10px;"></div>
+            </div>
+
+            <div class="glass-card">
+              <h2><span>💳</span> Fee Ledger &amp; Receipts</h2>
+              <div class="table-wrapper">
+                <table>
+                  <thead>
+                    <tr><th>Fee Head</th><th>Due Date</th><th>Amount</th><th>Status</th><th>Action</th></tr>
+                  </thead>
+                  <tbody id="feesTable"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Teacher Approval Panel -->
+          <div id="teacherApprovalView" class="glass-card" style="display:none;">
+            <div class="card-header-row">
+              <div>
+                <h2><span>👨‍🏫</span> Teacher / Faculty Leave Approval Queue</h2>
+                <p class="muted-text" style="margin-top:4px;">Review student Medical Leave &amp; OD applications, add faculty remarks, and approve or reject.</p>
+              </div>
+              <span class="badge badge-info" id="teacherFacultyTag">Reviewer: Nimra Mirza</span>
+            </div>
+            <div id="teacherApprovalList" class="stack-list"></div>
+          </div>
+        </section>
+
+        <!-- ==================== 8. NOTICES & PROFILE / ID CARD ==================== -->
+        <section class="portal-section" id="section-profile">
+          <div class="dashboard-two-col">
+            <!-- Digital ID Card & Settings -->
+            <div class="glass-card">
+              <h2><span>🪪</span> Digital University ID Card</h2>
+              <div class="id-card">
+                <div class="id-card-top">
+                  <div>
+                    <div class="id-uni" id="idUni">Shobhit Institute of Engineering &amp; Technology</div>
+                    <div class="id-dept" id="idProgram">B.Tech • Computer Science &amp; Engineering (CSE)</div>
+                  </div>
+                  <span class="badge badge-success">ACTIVE</span>
+                </div>
+                <div class="id-card-body">
+                  <div class="id-avatar" id="idAvatar">PR</div>
+                  <div class="id-details">
+                    <h3 id="idName">Pritam Raj</h3>
+                    <p><strong>Roll No:</strong> <span id="idRoll">MRT24UGBCS050</span></p>
+                    <p><strong>Enroll No:</strong> <span id="idEnroll">20240110085</span></p>
+                    <p><strong>Current Sem:</strong> <span id="idSem">Semester 5</span></p>
+                    <p><strong>Mentor:</strong> <span id="idMentor">Nimra Mirza</span> | <strong>HOD:</strong> <span id="idHod">Dr. Sandeep Kumar</span></p>
+                  </div>
+                </div>
+              </div>
+
+              <h2 style="margin-top:22px;"><span>⚙️</span> Academic Profile &amp; AI Settings</h2>
+              <form onsubmit="event.preventDefault(); saveProfileSettings();">
+                <div class="grid-two-inputs">
+                  <div><label for="profName">Full Name</label><input type="text" id="profName"></div>
+                  <div><label for="profRoll">Roll Number</label><input type="text" id="profRoll"></div>
+                  <div><label for="profEnroll">Enrollment No</label><input type="text" id="profEnroll"></div>
+                  <div><label for="profTarget">Target Attendance %</label><input type="number" id="profTarget" min="50" max="95"></div>
+                </div>
+                <div class="grid-two-inputs">
+                  <div><label for="profCourse">Course</label><select id="profCourse"></select></div>
+                  <div><label for="profSem">Current Semester</label><select id="profSem"></select></div>
+                </div>
+                <label for="profBranch">Branch / Specialization</label>
+                <select id="profBranch"></select>
+                <label for="profGeminiKey">Optional Gemini API Key (for Live LLM AI — stored locally)</label>
+                <input type="password" id="profGeminiKey" placeholder="Leave blank to use built-in AttendPulse AI">
+                <button type="submit" class="btn btn-primary">💾 Save Profile &amp; Settings</button>
+              </form>
+            </div>
+
+            <!-- Notice Board -->
+            <div class="glass-card">
+              <div class="card-header-row">
+                <h2><span>📢</span> College Notice Board</h2>
+                <div class="filter-pills" id="noticeFilterPills">
+                  <button type="button" class="prompt-chip active" onclick="filterNotices('All', this)">All</button>
+                  <button type="button" class="prompt-chip" onclick="filterNotices('Exam', this)">Exam</button>
+                  <button type="button" class="prompt-chip" onclick="filterNotices('Academic', this)">Academic</button>
+                  <button type="button" class="prompt-chip" onclick="filterNotices('Event', this)">Event</button>
+                </div>
+              </div>
+              <div id="noticesBoardList" class="stack-list"></div>
+
+              <h3 style="margin-top:20px;font-size:1rem;">Post College Notice (Broadcasts to Notification Bell &amp; Front Page)</h3>
+              <form class="inline-form-grid" style="margin-top:10px;" onsubmit="event.preventDefault(); addNotice();">
+                <select id="notCat"><option>Academic</option><option>Exam</option><option>Event</option><option>Placement</option></select>
+                <input type="text" id="notTitle" placeholder="Notice Title" required>
+                <input type="text" id="notBody" placeholder="Notice Details..." required>
+                <button type="submit" class="btn btn-primary" style="margin:0;">📢 Publish Notice</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+      </main>
     </div>
-
-    <!-- Charts -->
-    <div class="glass-card fade-in-up anim-delay-6" id="chartCard">
-      <h2><span class="icon">📊</span> Analytics</h2>
-
-      <div class="chart-container">
-        <canvas id="attendanceChart" class="chart-canvas"></canvas>
-      </div>
-
-      <div class="chart-container" style="margin-top:20px;">
-        <canvas id="doughnutChart" class="chart-canvas"></canvas>
-      </div>
-    </div>
-
-    <!-- CSV Drop Zone -->
-    <div class="glass-card fade-in-up anim-delay-6" id="csvCard">
-      <h2><span class="icon">📁</span> Bulk Import (CSV)</h2>
-
-      <div class="drop-zone" id="csvDropZone">
-        <div class="drop-icon">📂</div>
-        <p>Drag & drop a CSV file here</p>
-        <p class="drop-hint">Format: Subject, Total Classes, Attended Classes</p>
-      </div>
-
-      <input type="file" id="csvFileInput" accept=".csv" style="display:none;" onchange="handleCSVFile(this.files[0])">
-      <button class="btn btn-outline" onclick="document.getElementById('csvFileInput').click()" style="margin-top:12px;">
-        📎 Or click to browse
-      </button>
-    </div>
-
-    <!-- Keyboard Shortcuts Bar -->
-    <div class="shortcuts-bar fade-in-up anim-delay-6">
-      <span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> Calculate</span>
-      <span><kbd>Ctrl</kbd>+<kbd>D</kbd> Theme</span>
-      <span><kbd>Ctrl</kbd>+<kbd>P</kbd> PDF</span>
-    </div>
-
   </div>
+
+  <!-- Floating Quick AI Launcher -->
+  <button type="button" class="floating-ai-btn" onclick="switchSection('ai')" title="Open AttendPulse AI Assistant">
+    🤖 <span>Ask AI</span>
+  </button>
 
 </body>
 </html>

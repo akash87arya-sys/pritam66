@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Login to Smart Attendance Calculator">
-  <title>Login | Smart Attendance</title>
+  <meta name="description" content="Login to AttendPulse — Smart Campus ERP, Attendance, Backlogs & AI Portal">
+  <title>Login | AttendPulse</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <canvas id="particleCanvas"></canvas>
   <div class="toast-container" id="toastContainer"></div>
 
-  <div class="container">
+  <div class="container" style="max-width:560px;">
     <div class="glass-card fade-in-up" style="text-align:center;">
-      <h1 style="font-family:'Inter',sans-serif;font-size:1.65rem;font-weight:800;background:linear-gradient(135deg,#7c3aed,#06b6d4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:6px;">🔐 Login</h1>
-      <p style="color:var(--text-secondary);font-size:0.9rem;">Welcome back to Smart Attendance Calculator</p>
+      <h1 style="font-family:'Inter',sans-serif;font-size:1.75rem;font-weight:800;background:linear-gradient(135deg,#7c3aed,#06b6d4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:6px;">⚡ AttendPulse Login</h1>
+      <p style="color:var(--text-secondary);font-size:0.9rem;margin-bottom:10px;">Smart Campus ERP, Attendance, Backlogs, Teacher Approval &amp; AI Portal</p>
 
       <form style="text-align:left;" onsubmit="event.preventDefault(); loginUser();">
         <label for="loginEmail">Email</label>
@@ -27,6 +27,7 @@
         </div>
 
         <button class="btn btn-primary" type="submit">🚀 Login</button>
+        <button class="btn btn-outline" type="button" onclick="loginDemoMode()" style="margin-top:10px;">✨ Instant Demo Preview (No Sign-Up)</button>
       </form>
 
       <p class="link-text">New user? <a href="register.html">Create account</a></p>
@@ -34,6 +35,15 @@
       <div style="margin-top:14px;">
         <button class="icon-btn" id="themeToggle" onclick="toggleTheme()" title="Toggle Theme" style="margin:0 auto;">🌙</button>
       </div>
+    </div>
+
+    <!-- Front Page College Notice Board -->
+    <div class="glass-card fade-in-up">
+      <div class="card-header-row">
+        <h2><span>📢</span> Latest College Notices &amp; Circulars</h2>
+        <span class="badge badge-danger">LIVE</span>
+      </div>
+      <div id="loginFrontNotices" class="stack-list"></div>
     </div>
   </div>
 
